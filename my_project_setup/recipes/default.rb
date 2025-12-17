@@ -1,0 +1,7 @@
+include_recipe 'my_project_setup::install_node'
+include_recipe 'my_project_setup::install_nginx'
+include_recipe 'my_project_setup::install_prometheus'
+include_recipe 'my_project_setup::install_grafana'
+include_recipe 'my_project_setup::configure_cloudwatch'
+include_recipe 'my_project_setup::install_node_exporter'
+# include_recipe 'my_project_setup::install_jira'

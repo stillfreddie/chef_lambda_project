@@ -1,0 +1,10 @@
+<Server>
+  <Service name="Catalina">
+    <Connector
+      port="<%= @jira_port %>"
+      address="<%= @jira_bind %>"
+      protocol="HTTP/1.1"
+      connectionTimeout="20000"
+      redirectPort="8443" />
+  </Service>
+</Server>

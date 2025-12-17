@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log
+.DS_Store
+.vscode/
+.chef/
+*.zip
+*.pem
+*.key
+*/.kitchen/
+.env
+aws-credentials.json
