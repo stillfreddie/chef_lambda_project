@@ -1,20 +1,87 @@
-name: Lambda CI
+name: Lambda CI/CD
+
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
-  build-lambda:
+  validate:
+    name: Lint & Security Audit
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./lambda-jira
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm install
+          cache: "npm"
+          cache-dependency-path: lambda-jira/package-lock.json
+
+      - run: npm ci
+
+      - name: Syntax check
+        run: npm run lint
+
+      - name: Security audit
+        run: npm audit --production --audit-level=high
+
+  build:
+    name: Build Lambda Package
+    runs-on: ubuntu-latest
+    needs: validate
+    defaults:
+      run:
         working-directory: ./lambda-jira
-      - run: zip -r lambda-jira.zip *
-        working-directory: ./lambda-jira
-      - uses: actions/upload-artifact@v4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: lambda-jira/package-lock.json
+
+      - run: npm ci --omit=dev
+
+      - name: Package Lambda zip
+        run: zip -r lambda-jira.zip index.js node_modules/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: lambda-jira-zip
           path: lambda-jira/lambda-jira.zip
+          retention-days: 14
+
+  deploy:
+    name: Deploy to AWS Lambda
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-jira-zip
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Deploy to Lambda
+        run: |
+          aws lambda update-function-code \
+            --function-name ${{ secrets.LAMBDA_FUNCTION_NAME }} \
+            --zip-file fileb://lambda-jira.zip \
+            --publish

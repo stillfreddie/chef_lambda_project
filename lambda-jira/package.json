@@ -5,7 +5,9 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "test": "echo \"No tests yet\""
+    "lint": "node --check index.js",
+    "test": "node --check index.js",
+    "audit": "npm audit --production"
   },
   "engines": {
     "node": ">=20.0.0"
