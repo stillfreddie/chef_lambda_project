@@ -58,7 +58,7 @@ end
 
 execute 'copy_prometheus_consoles' do
   command "cp -r #{extract_folder}/consoles #{extract_folder}/console_libraries /etc/prometheus/"
-  not_if { ::File.directory?('/etc/prometheus/consoles') }
+  not_if { ::File.exist?('/etc/prometheus/consoles/index.html.example') }
 end
 
 template '/etc/prometheus/prometheus.yml' do
